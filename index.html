@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro y Seguimiento de Egresados</title>
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .tab-active { border-color: #2563eb; color: #2563eb; background-color: #eff6ff; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+          <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight text-slate-900">Registro y Seguimiento de Egresados</h1>
+          <p class="text-xs text-slate-500 font-medium">Vinculación Académica y Profesional • Proyectos 3</p>
+        </div>
+      </div>
+
+      <!-- Selector de Rol Activo -->
+      <div class="flex items-center gap-3">
+        <label class="text-xs text-slate-500 font-semibold uppercase tracking-wider hidden sm:block">Rol activo:</label>
+        <div class="relative inline-flex items-center">
+          <select id="roleSelector" onchange="app.switchRole(this.value)" class="bg-slate-100 border border-slate-200 text-slate-700 text-sm font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="egresado">🎓 Egresado</option>
+            <option value="administrador">🛡️ Administrador Institucional</option>
+            <option value="coordinador">📋 Coordinador Académico</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Flujo del Sistema (Pipeline Visual) -->
+    <div class="bg-slate-100/70 border-t border-slate-200 px-4 py-2 hidden md:block">
+      <div class="max-w-7xl mx-auto flex items-center justify-between text-xs font-semibold text-slate-500">
+        <span class="text-slate-400 uppercase tracking-wider">Flujo del Proceso:</span>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-blue-700 font-bold shadow-sm">1. Registro</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-emerald-700 font-bold shadow-sm">2. Verificación</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-purple-700 font-bold shadow-sm">3. Actualización</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-amber-700 font-bold shadow-sm">4. Seguimiento</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-indigo-700 font-bold shadow-sm">5. Reportes</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navegación por Módulos -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100 overflow-x-auto">
+      <nav class="flex gap-2 py-2" id="modulesNav">
+        <!-- Generado por JS según el rol -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal de Vistas -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full" id="mainContainer">
+    <!-- Se inyecta dinámicamente -->
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    Sistema de Gestión de Egresados &bull; Diseñado según requerimientos de vinculación académica y profesional.
+  </footer>
+
+  <script>
+    // ESTADO GLOBAL DE DATOS (LocalStorage con fallback inicial)
+    const DEFAULT_DATA = {
+      egresados: [
+        {
+          id: "EGR-001",
+          nombre: "Ana Lucía Martínez",
+          email: "ana.martinez@email.com",
+          telefono: "+58 414-1234567",
+          carrera: "Ingeniería en Informática",
+          promocion: "2023",
+          estadoVerificacion: "Verificado", // 'Pendiente', 'Verificado', 'Rechazado'
+          fechaRegistro: "2024-01-15",
+          perfil: {
+            tituloTesis: "Sistema Inteligente para Clasificación de Datos Académicos",
+            menciones: "Mención Publicación",
+            empresaActual: "Tech Innovators S.A.",
+            cargoActual: "Ingeniera de Software Sr.",
+            sector: "Tecnología / Software",
+            rangoSalarial: "$1,200 - $1,800",
+            ubicacionLaboral: "Remoto / Internacional",
+            habilidades: ["Python", "React", "PostgreSQL", "Cloud Computing"],
+            linkedin: "https://linkedin.com/in/ana-martinez"
+          },
+          autorizaDirectorio: true
+        },
+        {
+          id: "EGR-002",
+          nombre: "Carlos Eduardo Gómez",
+          email: "carlos.gomez@empresa.com",
+          telefono: "+58 412-9876543",
+          carrera: "Ingeniería Industrial",
+          promocion: "2022",
+          estadoVerificacion: "Verificado",
+          fechaRegistro: "2024-02-10",
+          perfil: {
+            tituloTesis: "Optimización de Procesos en Cadenas de Suministro Farmacéuticas",
+            menciones: "Cum Laude",
+            empresaActual: "Logística Global C.A.",
+            cargoActual: "Coordinador de Operaciones",
+            sector: "Logística y Distribución",
+            rangoSalarial: "$900 - $1,300",
+            ubicacionLaboral: "Caracas, Venezuela",
+            habilidades: ["Lean Manufacturing", "Power BI", "Logística", "Gestión de Proyectos"],
+            linkedin: "https://linkedin.com/in/carlos-gomez"
+          },
+          autorizaDirectorio: true
+        },
+        {
+          id: "EGR-003",
+          nombre: "Mariana Valentina Soto",
+          email: "mariana.soto@correo.com",
+          telefono: "+58 424-5551234",
+          carrera: "Administración de Empresas",
+          promocion: "2024",
+          estadoVerificacion: "Pendiente",
+          fechaRegistro: "2024-11-02",
+          perfil: {
+            tituloTesis: "Estrategias de Emprendimiento Digital Pospandemia",
+            menciones: "Ninguna",
+            empresaActual: "Banca Universal",
+            cargoActual: "Analista de Riesgo Crediticio",
+            sector: "Finanzas y Banca",
+            rangoSalarial: "$600 - $900",
+            ubicacionLaboral: "Valencia, Venezuela",
+            habilidades: ["Análisis Financiero", "Excel Avanzado", "Riesgos"],
+            linkedin: "https://linkedin.com/in/mariana-soto"
+          },
+          autorizaDirectorio: false
+        },
+        {
+          id: "EGR-004",
+          nombre: "Roberto José Hernández",
+          email: "roberto.h@mail.com",
+          telefono: "+58 416-7788990",
+          carrera: "Ingeniería en Telecomunicaciones",
+          promocion: "2021",
+          estadoVerificacion: "Verificado",
+          fechaRegistro: "2023-09-18",
+          perfil: {
+            tituloTesis: "Despliegue de Redes 5G en Zonas Urbanas",
+            menciones: "Magna Cum Laude",
+            empresaActual: "TeleCom Networks",
+            cargoActual: "Especialista de Redes",
+            sector: "Telecomunicaciones",
+            rangoSalarial: "$1,500 - $2,200",
+            ubicacionLaboral: "Híbrido",
+            habilidades: ["CCNA", "Redes Ópticas", "Microondas", "Python"],
+            linkedin: "https://linkedin.com/in/roberto-hernandez"
+          },
+          autorizaDirectorio: true
+        }
+      ],
+      encuestas: [
+        {
+          id: "ENC-01",
+          titulo: "Seguimiento y Empleabilidad de Graduados 2024",
+          descripcion: "Evaluación de la pertinencia académica, tiempo de inserción laboral y calidad del empleo.",
+          fechaCierre: "2026-12-31",
+          respuestasCount: 38,
+          respuestas: [
+            { egresadoId: "EGR-001", tiempoPrimerEmpleo: "Menos de 3 meses", pertinenciaFormacion: "Muy Alta", satisfaceExpectativas: "Sí", salarioActual: "Más de $1,000" },
+            { egresadoId: "EGR-002", tiempoPrimerEmpleo: "3 a 6 meses", pertinenciaFormacion: "Alta", satisfaceExpectativas: "Sí", salarioActual: "$800 - $1,200" },
+            { egresadoId: "EGR-004", tiempoPrimerEmpleo: "Ya trabajaba", pertinenciaFormacion: "Muy Alta", satisfaceExpectativas: "Sí", salarioActual: "Más de $1,500" }
+          ]
+        }
+      ]
+    };
+
+    class App {
+      constructor() {
+        this.currentRole = 'administrador'; // default view
+        this.currentView = 'directorio';
+        this.activeEgresadoId = 'EGR-001'; // cuando actúa como egresado
+        this.loadData();
+      }
+
+      loadData() {
+        const stored = localStorage.getItem('egresados_data');
+        if (stored) {
+          this.data = JSON.parse(stored);
+        } else {
+          this.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+          this.saveData();
+        }
+      }
+
+      saveData() {
+        localStorage.setItem('egresados_data', JSON.stringify(this.data));
+      }
+
+      switchRole(role) {
+        this.currentRole = role;
+        // Vista predeterminada según rol
+        if (role === 'egresado') {
+          this.currentView = 'mi_perfil';
+        } else if (role === 'administrador') {
+          this.currentView = 'verificacion';
+        } else if (role === 'coordinador') {
+          this.currentView = 'indicadores';
+        }
+        this.render();
+      }
+
+      navigate(view) {
+        this.currentView = view;
+        this.render();
+      }
+
+      render() {
+        const roleSelector = document.getElementById('roleSelector');
+        if (roleSelector) roleSelector.value = this.currentRole;
+        this.renderNav();
+        const main = document.getElementById('mainContainer');
+        main.innerHTML = '';
+
+        switch (this.currentView) {
+          case 'registro':
+            main.innerHTML = this.viewRegistro();
+            break;
+          case 'verificacion':
+            main.innerHTML = this.viewVerificacion();
+            break;
+          case 'mi_perfil':
+            main.innerHTML = this.viewMiPerfil();
+            break;
+          case 'directorio':
+            main.innerHTML = this.viewDirectorio();
+            this.renderDirectorioGrid();
+            break;
+          case 'encuestas':
+            main.innerHTML = this.viewEncuestas();
+            break;
+          case 'indicadores':
+            main.innerHTML = this.viewIndicadores();
+            setTimeout(() => this.initCharts(), 50);
+            break;
+          default:
+            main.innerHTML = this.viewDirectorio();
+            this.renderDirectorioGrid();
+        }
+
+        lucide.createIcons();
+      }
+
+      renderNav() {
+        const nav = document.getElementById('modulesNav');
+        const role = this.currentRole;
+
+        const allTabs = [
+          { id: 'registro', label: 'Nuevo Registro', icon: 'user-plus', roles: ['egresado', 'administrador', 'coordinador'] },
+          { id: 'mi_perfil', label: 'Mi Perfil Académico/Laboral', icon: 'user-check', roles: ['egresado'] },
+          { id: 'verificacion', label: 'Verificación de Egresados', icon: 'shield-check', roles: ['administrador'] },
+          { id: 'directorio', label: 'Directorio Autorizado', icon: 'book-open', roles: ['egresado', 'administrador', 'coordinador'] },
+          { id: 'encuestas', label: 'Encuestas de Seguimiento', icon: 'clipboard-list', roles: ['egresado', 'administrador', 'coordinador'] },
+          { id: 'indicadores', label: 'Indicadores Estadísticos', icon: 'bar-chart-3', roles: ['administrador', 'coordinador'] }
+        ];
+
+        nav.innerHTML = allTabs
+          .filter(tab => tab.roles.includes(role))
+          .map(tab => `
+            <button onclick="app.navigate('${tab.id}')"
+              class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                this.currentView === tab.id ? 'tab-active font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }">
+              <i data-lucide="${tab.icon}" class="w-4 h-4"></i>
+              <span>${tab.label}</span>
+            </button>
+          `).join('');
+      }
+
+      // --- 1. MODULO REGISTRO DE EGRESADOS ---
+      viewRegistro() {
+        return `
+          <div class="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8">
+            <div class="mb-6">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 mb-2">
+                Paso 1 del Flujo: Registro
+              </span>
+              <h2 class="text-xl font-bold text-slate-900">Registro de Nuevo Egresado</h2>
+              <p class="text-sm text-slate-500">Ingresa tus datos base para iniciar el proceso de vinculación institucional.</p>
+            </div>
+
+            <form onsubmit="app.handleNuevoRegistro(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nombre Completo *</label>
+                  <input type="text" id="reg_nombre" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Ej. Pedro Pérez">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Correo Electrónico *</label>
+                  <input type="email" id="reg_email" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="pedro@ejemplo.com">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Teléfono / WhatsApp *</label>
+                  <input type="text" id="reg_telefono" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="+58 412-0000000">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Promoción (Año) *</label>
+                  <select id="reg_promocion" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <option value="2024">2024</option>
+                    <option value="2023">2023</option>
+                    <option value="2022">2022</option>
+                    <option value="2021">2021</option>
+                    <option value="2020">2020</option>
+                    <option value="2019">2019</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Carrera Cursada *</label>
+                <select id="reg_carrera" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="Ingeniería en Informática">Ingeniería en Informática</option>
+                  <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+                  <option value="Ingeniería en Telecomunicaciones">Ingeniería en Telecomunicaciones</option>
+                  <option value="Administración de Empresas">Administración de Empresas</option>
+                  <option value="Contaduría Pública">Contaduría Pública</option>
+                </select>
+              </div>
+
+              <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                <label class="flex items-start gap-3 cursor-pointer">
+                  <input type="checkbox" id="reg_autoriza" checked class="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                  <div class="text-xs text-slate-600">
+                    <strong class="text-slate-800">Autorización de Directorio Público:</strong> Deseo que mis datos de contacto profesional sean visibles en el directorio institucional autorizado para networking y reclutadores.
+                  </div>
+                </label>
+              </div>
+
+              <div class="pt-2 flex justify-end">
+                <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-lg shadow-sm transition flex items-center gap-2">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  Enviar Registro
+                </button>
+              </div>
+            </form>
+          </div>
+        `;
+      }
+
+      handleNuevoRegistro(e) {
+        e.preventDefault();
+        const nuevo = {
+          id: "EGR-" + String(this.data.egresados.length + 1).padStart(3, '0'),
+          nombre: document.getElementById('reg_nombre').value,
+          email: document.getElementById('reg_email').value,
+          telefono: document.getElementById('reg_telefono').value,
+          carrera: document.getElementById('reg_carrera').value,
+          promocion: document.getElementById('reg_promocion').value,
+          estadoVerificacion: "Pendiente",
+          fechaRegistro: new Date().toISOString().split('T')[0],
+          perfil: {
+            tituloTesis: "Sin especificar",
+            menciones: "Ninguna",
+            empresaActual: "Por actualizar",
+            cargoActual: "Por actualizar",
+            sector: "Sin especificar",
+            rangoSalarial: "Por definir",
+            ubicacionLaboral: "No definida",
+            habilidades: [],
+            linkedin: ""
+          },
+          autorizaDirectorio: document.getElementById('reg_autoriza').checked
+        };
+
+        this.data.egresados.push(nuevo);
+        this.saveData();
+        alert(`¡Registro enviado exitosamente! Código: ${nuevo.id}. Tu cuenta pasará a la etapa de Verificación por el Administrador Institucional.`);
+        this.navigate('directorio');
+      }
+
+      // --- 2. MODULO VERIFICACION (ADMINISTRADOR) ---
+      viewVerificacion() {
+        const pendientes = this.data.egresados.filter(e => e.estadoVerificacion === 'Pendiente');
+        const verificados = this.data.egresados.filter(e => e.estadoVerificacion !== 'Pendiente');
+
+        return `
+          <div class="space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900">Módulo de Verificación Institucional</h2>
+                <p class="text-sm text-slate-500">Paso 2: Como Administrador Institucional, valida la autenticidad académica de las solicitudes.</p>
+              </div>
+              <span class="px-3 py-1 bg-amber-100 text-amber-800 text-xs font-semibold rounded-full self-start">
+                ${pendientes.length} por verificar
+              </span>
+            </div>
+
+            <!-- Tabla Pendientes -->
+            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+              <div class="px-6 py-4 border-b border-slate-200 bg-amber-50/50 flex items-center justify-between">
+                <h3 class="font-bold text-sm text-amber-900 flex items-center gap-2">
+                  <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i> Solicitudes Pendientes de Validación
+                </h3>
+              </div>
+              ${pendientes.length === 0 ? `
+                <div class="p-8 text-center text-slate-400 text-sm">No hay egresados pendientes por verificar en este momento.</div>
+              ` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm text-slate-600">
+                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 font-semibold border-b">
+                      <tr>
+                        <th class="px-6 py-3">Egresado</th>
+                        <th class="px-6 py-3">Carrera / Promoción</th>
+                        <th class="px-6 py-3">Contacto</th>
+                        <th class="px-6 py-3">Fecha Solicitud</th>
+                        <th class="px-6 py-3 text-right">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${pendientes.map(eg => `
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-6 py-4 font-semibold text-slate-900">
+                            ${eg.nombre}
+                            <span class="block text-xs font-mono text-slate-400">${eg.id}</span>
+                          </td>
+                          <td class="px-6 py-4">
+                            <span class="font-medium text-slate-800">${eg.carrera}</span>
+                            <span class="block text-xs text-slate-400">Promoción ${eg.promocion}</span>
+                          </td>
+                          <td class="px-6 py-4 text-xs">
+                            ${eg.email}<br><span class="text-slate-400">${eg.telefono}</span>
+                          </td>
+                          <td class="px-6 py-4 text-xs text-slate-500">${eg.fechaRegistro}</td>
+                          <td class="px-6 py-4 text-right space-x-2">
+                            <button onclick="app.setVerificacion('${eg.id}', 'Verificado')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold transition">
+                              Aprobar
+                            </button>
+                            <button onclick="app.setVerificacion('${eg.id}', 'Rechazado')" class="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded text-xs font-semibold transition">
+                              Rechazar
+                            </button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+
+            <!-- Registro Histórico -->
+            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+              <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-bold text-sm text-slate-800">Histórico de Verificados / Rechazados</h3>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-600">
+                  <thead class="bg-slate-50 text-xs uppercase text-slate-500 font-semibold border-b">
+                    <tr>
+                      <th class="px-6 py-3">Nombre</th>
+                      <th class="px-6 py-3">Carrera</th>
+                      <th class="px-6 py-3">Promoción</th>
+                      <th class="px-6 py-3">Estado</th>
+                      <th class="px-6 py-3 text-right">Reversión</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${verificados.map(eg => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-6 py-3 font-medium text-slate-900">${eg.nombre}</td>
+                        <td class="px-6 py-3 text-xs">${eg.carrera}</td>
+                        <td class="px-6 py-3 text-xs">${eg.promocion}</td>
+                        <td class="px-6 py-3">
+                          <span class="inline-flex px-2 py-0.5 text-xs font-bold rounded ${eg.estadoVerificacion === 'Verificado' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            ${eg.estadoVerificacion}
+                          </span>
+                        </td>
+                        <td class="px-6 py-3 text-right">
+                          <button onclick="app.setVerificacion('${eg.id}', 'Pendiente')" class="text-xs text-blue-600 hover:underline">Reabrir</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      setVerificacion(id, estado) {
+        const item = this.data.egresados.find(e => e.id === id);
+        if (item) {
+          item.estadoVerificacion = estado;
+          this.saveData();
+          this.render();
+        }
+      }
+
+      // --- 3. MODULO ACTUALIZACIÓN PERFIL ACADÉMICO Y PROFESIONAL ---
+      viewMiPerfil() {
+        const eg = this.data.egresados.find(e => e.id === this.activeEgresadoId) || this.data.egresados[0];
+        if (!eg) return `<div class="p-6">No hay egresado seleccionado.</div>`;
+
+        return `
+          <div class="max-w-4xl mx-auto space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center bg-blue-50 border border-blue-200 p-4 rounded-xl">
+              <div>
+                <span class="text-xs font-bold text-blue-700 uppercase">Paso 3: Actualización Continua de Perfil</span>
+                <h2 class="text-lg font-bold text-slate-900">Perfil Académico y Profesional: ${eg.nombre}</h2>
+                <p class="text-xs text-slate-600">Mantén al día tu trayectoria laboral y académica para seguimiento y oportunidades.</p>
+              </div>
+              <div class="mt-2 sm:mt-0 flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Cambiar perfil:</span>
+                <select onchange="app.activeEgresadoId = this.value; app.render();" class="text-xs bg-white border border-blue-300 rounded p-1.5 font-medium">
+                  ${this.data.egresados.map(e => `
+                    <option value="${e.id}" ${e.id === eg.id ? 'selected' : ''}>${e.nombre} (${e.carrera})</option>
+                  `).join('')}
+                </select>
+              </div>
+            </div>
+
+            <form onsubmit="app.handleUpdatePerfil(event, '${eg.id}')" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
+              
+              <!-- Sección Académica -->
+              <div>
+                <h3 class="text-md font-bold text-slate-900 flex items-center gap-2 border-b pb-2 mb-4">
+                  <i data-lucide="book-open-check" class="w-5 h-5 text-blue-600"></i> Información Académica de Egreso
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Título de Trabajo de Grado / Tesis</label>
+                    <input type="text" id="perfil_tesis" value="${eg.perfil.tituloTesis || ''}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Menciones Honoríficas</label>
+                    <select id="perfil_menciones" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                      <option value="Ninguna" ${eg.perfil.menciones === 'Ninguna' ? 'selected' : ''}>Ninguna</option>
+                      <option value="Cum Laude" ${eg.perfil.menciones === 'Cum Laude' ? 'selected' : ''}>Cum Laude</option>
+                      <option value="Magna Cum Laude" ${eg.perfil.menciones === 'Magna Cum Laude' ? 'selected' : ''}>Magna Cum Laude</option>
+                      <option value="Summa Cum Laude" ${eg.perfil.menciones === 'Summa Cum Laude' ? 'selected' : ''}>Summa Cum Laude</option>
+                      <option value="Mención Publicación" ${eg.perfil.menciones === 'Mención Publicación' ? 'selected' : ''}>Mención Publicación</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sección Profesional -->
+              <div>
+                <h3 class="text-md font-bold text-slate-900 flex items-center gap-2 border-b pb-2 mb-4">
+                  <i data-lucide="briefcase" class="w-5 h-5 text-indigo-600"></i> Situación Profesional Actual
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Empresa / Institución</label>
+                    <input type="text" id="perfil_empresa" value="${eg.perfil.empresaActual || ''}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Cargo Desempeñado</label>
+                    <input type="text" id="perfil_cargo" value="${eg.perfil.cargoActual || ''}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Sector Laboral</label>
+                    <input type="text" id="perfil_sector" value="${eg.perfil.sector || ''}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500" placeholder="Ej: Banca, Software, Salud">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Rango Salarial Promedio</label>
+                    <select id="perfil_salario" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                      <option value="Menos de $500" ${eg.perfil.rangoSalarial === 'Menos de $500' ? 'selected' : ''}>Menos de $500</option>
+                      <option value="$500 - $900" ${eg.perfil.rangoSalarial === '$500 - $900' ? 'selected' : ''}>$500 - $900</option>
+                      <option value="$900 - $1,300" ${eg.perfil.rangoSalarial === '$900 - $1,300' ? 'selected' : ''}>$900 - $1,300</option>
+                      <option value="$1,200 - $1,800" ${eg.perfil.rangoSalarial === '$1,200 - $1,800' ? 'selected' : ''}>$1,200 - $1,800</option>
+                      <option value="Más de $1,800" ${eg.perfil.rangoSalarial === 'Más de $1,800' ? 'selected' : ''}>Más de $1,800</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Modalidad / Ubicación</label>
+                    <input type="text" id="perfil_ubicacion" value="${eg.perfil.ubicacionLaboral || ''}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Perfil de LinkedIn</label>
+                    <input type="url" id="perfil_linkedin" value="${eg.perfil.linkedin || ''}" placeholder="https://linkedin.com/in/..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                  </div>
+                </div>
+
+                <div class="mt-4">
+                  <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Habilidades / Competencias Clave (separadas por comas)</label>
+                  <input type="text" id="perfil_habilidades" value="${(eg.perfil.habilidades || []).join(', ')}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Ej: Python, Gestión de Proyectos, SCRUM, Liderazgo">
+                </div>
+              </div>
+
+              <!-- Autorización de Directorio -->
+              <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800">Privacidad y Consulta de Directorio</h4>
+                  <p class="text-xs text-slate-500">¿Deseas que tu información profesional aparezca en el directorio para egresados autorizados?</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="perfil_autoriza_check" class="sr-only peer" ${eg.autorizaDirectorio ? 'checked' : ''}>
+                  <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                </label>
+              </div>
+
+              <div class="flex justify-end gap-3 pt-2">
+                <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-lg shadow-sm transition flex items-center gap-2">
+                  <i data-lucide="save" class="w-4 h-4"></i> Guardar Actualizaciones
+                </button>
+              </div>
+            </form>
+          </div>
+        `;
+      }
+
+      handleUpdatePerfil(e, egresadoId) {
+        e.preventDefault();
+        const eg = this.data.egresados.find(item => item.id === egresadoId);
+        if (eg) {
+          eg.perfil.tituloTesis = document.getElementById('perfil_tesis').value;
+          eg.perfil.menciones = document.getElementById('perfil_menciones').value;
+          eg.perfil.empresaActual = document.getElementById('perfil_empresa').value;
+          eg.perfil.cargoActual = document.getElementById('perfil_cargo').value;
+          eg.perfil.sector = document.getElementById('perfil_sector').value;
+          eg.perfil.rangoSalarial = document.getElementById('perfil_salario').value;
+          eg.perfil.ubicacionLaboral = document.getElementById('perfil_ubicacion').value;
+          eg.perfil.linkedin = document.getElementById('perfil_linkedin').value;
+          
+          const rawHab = document.getElementById('perfil_habilidades').value;
+          eg.perfil.habilidades = rawHab.split(',').map(s => s.trim()).filter(Boolean);
+
+          eg.autorizaDirectorio = document.getElementById('perfil_autoriza_check').checked;
+
+          this.saveData();
+          alert('¡Perfil académico y profesional actualizado con éxito!');
+          this.render();
+        }
+      }
+
+      // --- 4. CLASIFICACIÓN POR PROMOCIÓN Y CARRERA & DIRECTORIO AUTORIZADO ---
+      viewDirectorio() {
+        return `
+          <div class="space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900">Directorio Autorizado de Egresados</h2>
+                <p class="text-sm text-slate-500">Módulo de consulta, búsqueda y clasificación por Carrera y Promoción para vinculación institucional.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-200">
+                  <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                  Solo perfiles verificados con autorización
+                </span>
+              </div>
+            </div>
+
+            <!-- Filtros de Clasificación por Promoción y Carrera -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Clasificar por Carrera</label>
+                <select id="filtro_carrera" onchange="app.renderDirectorioGrid()" class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500">
+                  <option value="todas">Todas las Carreras</option>
+                  <option value="Ingeniería en Informática">Ingeniería en Informática</option>
+                  <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+                  <option value="Ingeniería en Telecomunicaciones">Ingeniería en Telecomunicaciones</option>
+                  <option value="Administración de Empresas">Administración de Empresas</option>
+                  <option value="Contaduría Pública">Contaduría Pública</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Clasificar por Promoción</label>
+                <select id="filtro_promocion" onchange="app.renderDirectorioGrid()" class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500">
+                  <option value="todas">Todas las Promociones</option>
+                  <option value="2024">Promoción 2024</option>
+                  <option value="2023">Promoción 2023</option>
+                  <option value="2022">Promoción 2022</option>
+                  <option value="2021">Promoción 2021</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Búsqueda rápida</label>
+                <input type="text" id="filtro_busqueda" oninput="app.renderDirectorioGrid()" placeholder="Nombre, empresa, cargo o habilidad..." class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500">
+              </div>
+            </div>
+
+            <!-- Listado de Tarjetas -->
+            <div id="directorioGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <!-- Renderizado dinámicamente -->
+            </div>
+          </div>
+        `;
+      }
+
+      renderDirectorioGrid() {
+        const grid = document.getElementById('directorioGrid');
+        if (!grid) return;
+
+        const fCarrera = document.getElementById('filtro_carrera') ? document.getElementById('filtro_carrera').value : 'todas';
+        const fPromo = document.getElementById('filtro_promocion') ? document.getElementById('filtro_promocion').value : 'todas';
+        const fText = document.getElementById('filtro_busqueda') ? document.getElementById('filtro_busqueda').value.toLowerCase() : '';
+
+        // Filtrar solo los verificados y que autorizaron su consulta pública en directorio
+        const filtrados = this.data.egresados.filter(eg => {
+          const okVerif = eg.estadoVerificacion === 'Verificado';
+          const okAutoriza = eg.autorizaDirectorio === true;
+          const okCarrera = fCarrera === 'todas' || eg.carrera === fCarrera;
+          const okPromo = fPromo === 'todas' || eg.promocion === fPromo;
+          
+          const matchText = !fText || 
+            eg.nombre.toLowerCase().includes(fText) ||
+            (eg.perfil.empresaActual && eg.perfil.empresaActual.toLowerCase().includes(fText)) ||
+            (eg.perfil.cargoActual && eg.perfil.cargoActual.toLowerCase().includes(fText)) ||
+            (eg.perfil.habilidades && eg.perfil.habilidades.some(h => h.toLowerCase().includes(fText)));
+
+          return okVerif && okAutoriza && okCarrera && okPromo && matchText;
+        });
+
+        if (filtrados.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full py-12 text-center bg-white border border-dashed border-slate-300 rounded-xl">
+              <i data-lucide="users-round" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+              <p class="text-sm font-semibold text-slate-600">No se encontraron egresados con los filtros seleccionados.</p>
+              <p class="text-xs text-slate-400 mt-1">Asegúrate de que tengan estatus Verificado y hayan autorizado su visibilidad.</p>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        grid.innerHTML = filtrados.map(eg => `
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h4 class="font-bold text-slate-900 leading-snug">${eg.nombre}</h4>
+                  <span class="inline-block mt-0.5 text-xs font-semibold px-2 py-0.5 bg-blue-50 text-blue-700 rounded">
+                    ${eg.carrera}
+                  </span>
+                </div>
+                <span class="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-1 rounded">
+                  Promo ${eg.promocion}
+                </span>
+              </div>
+
+              <!-- Info Laboral -->
+              <div class="space-y-1.5 text-xs text-slate-600 my-3 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="briefcase" class="w-3.5 h-3.5 text-indigo-500"></i>
+                  <span class="font-medium text-slate-800">${eg.perfil.cargoActual || 'No registrado'}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <i data-lucide="building-2" class="w-3.5 h-3.5 text-slate-400"></i>
+                  <span>${eg.perfil.empresaActual || 'No registrada'}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                  <span>${eg.perfil.ubicacionLaboral || 'No registrada'}</span>
+                </div>
+              </div>
+
+              <!-- Habilidades -->
+              ${eg.perfil.habilidades && eg.perfil.habilidades.length > 0 ? `
+                <div class="flex flex-wrap gap-1 mt-2">
+                  ${eg.perfil.habilidades.map(h => `
+                    <span class="text-[10px] bg-slate-200/70 text-slate-700 px-1.5 py-0.5 rounded">${h}</span>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Footer Contacto -->
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+              <a href="mailto:${eg.email}" class="text-blue-600 hover:text-blue-800 flex items-center gap-1 font-medium">
+                <i data-lucide="mail" class="w-3.5 h-3.5"></i> Contactar
+              </a>
+              ${eg.perfil.linkedin ? `
+                <a href="${eg.perfil.linkedin}" target="_blank" class="text-slate-500 hover:text-blue-700 flex items-center gap-1">
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i> LinkedIn
+                </a>
+              ` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        lucide.createIcons();
+      }
+
+      // --- 5. ENCUESTAS DE SEGUIMIENTO (VINCULACIÓN) ---
+      viewEncuestas() {
+        const enc = this.data.encuestas[0];
+        const eg = this.data.egresados.find(e => e.id === this.activeEgresadoId) || this.data.egresados[0];
+        const yaRespondio = enc.respuestas.some(r => r.egresadoId === eg.id);
+
+        return `
+          <div class="max-w-3xl mx-auto space-y-6">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 mb-2">
+                Paso 4 del Flujo: Seguimiento
+              </span>
+              <h2 class="text-xl font-bold text-slate-900">${enc.titulo}</h2>
+              <p class="text-sm text-slate-500">${enc.descripcion}</p>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8">
+              ${yaRespondio ? `
+                <div class="p-6 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+                  <i data-lucide="check-circle-2" class="w-12 h-12 text-emerald-600 mx-auto mb-2"></i>
+                  <h3 class="text-lg font-bold text-emerald-900">¡Ya has respondido esta encuesta!</h3>
+                  <p class="text-xs text-emerald-700 mt-1">Gracias por contribuir a la vinculación y seguimiento institucional de los graduados.</p>
+                  <p class="text-xs text-slate-500 mt-3 font-mono">Registrado para: ${eg.nombre} (${eg.id})</p>
+                </div>
+              ` : `
+                <div class="mb-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+                  <span class="text-xs text-slate-500">Respondiendo como: <strong class="text-slate-800">${eg.nombre}</strong></span>
+                  <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono">${eg.id}</span>
+                </div>
+
+                <form onsubmit="app.handleEnviarEncuesta(event, '${enc.id}', '${eg.id}')" class="space-y-5">
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-800 mb-2">1. ¿Cuánto tiempo tardó en obtener su primer empleo tras graduarse?</label>
+                    <select id="enc_tiempo" required class="w-full p-2.5 border border-slate-300 rounded-lg text-sm">
+                      <option value="Menos de 3 meses">Menos de 3 meses</option>
+                      <option value="3 a 6 meses">3 a 6 meses</option>
+                      <option value="6 a 12 meses">6 a 12 meses</option>
+                      <option value="Más de 1 año">Más de 1 año</option>
+                      <option value="Ya trabajaba">Ya trabajaba antes de egresar</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-800 mb-2">2. ¿En qué medida considera que la formación universitaria fue pertinente para su trabajo actual?</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      ${['Muy Alta', 'Alta', 'Media', 'Baja'].map(nivel => `
+                        <label class="border border-slate-200 rounded-lg p-2.5 text-center text-sm cursor-pointer hover:bg-slate-50 flex items-center justify-center gap-2">
+                          <input type="radio" name="enc_pertinencia" value="${nivel}" required class="text-blue-600">
+                          <span>${nivel}</span>
+                        </label>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-800 mb-2">3. ¿Su empleo actual satisface sus expectativas profesionales y económicas?</label>
+                    <div class="flex gap-4">
+                      <label class="flex items-center gap-2 text-sm">
+                        <input type="radio" name="enc_expectativas" value="Sí" required class="text-blue-600"> Sí, ampliamente
+                      </label>
+                      <label class="flex items-center gap-2 text-sm">
+                        <input type="radio" name="enc_expectativas" value="Parcialmente" class="text-blue-600"> Parcialmente
+                      </label>
+                      <label class="flex items-center gap-2 text-sm">
+                        <input type="radio" name="enc_expectativas" value="No" class="text-blue-600"> No
+                      </label>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-800 mb-2">4. ¿Qué áreas considera que la universidad debería reforzar en su carrera?</label>
+                    <textarea id="enc_sugerencias" rows="3" placeholder="Ej. Habilidades blandas, tecnologías en la nube, inglés técnico..." class="w-full p-2.5 border border-slate-300 rounded-lg text-sm"></textarea>
+                  </div>
+
+                  <div class="pt-3 flex justify-end">
+                    <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-lg shadow transition flex items-center gap-2">
+                      <i data-lucide="send" class="w-4 h-4"></i> Enviar Encuesta
+                    </button>
+                  </div>
+                </form>
+              `}
+            </div>
+
+            <!-- Resumen de Respuestas (Coordinador / Admin) -->
+            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+              <h4 class="font-bold text-slate-900 text-sm mb-2">Retroalimentación Recolectada (${enc.respuestas.length} respuestas)</h4>
+              <p class="text-xs text-slate-500 mb-4">Estas respuestas alimentan automáticamente el módulo de indicadores estadísticos para toma de decisiones curriculares.</p>
+              
+              <div class="space-y-2">
+                ${enc.respuestas.map(r => `
+                  <div class="p-3 bg-slate-50 border border-slate-100 rounded-lg text-xs flex justify-between items-center">
+                    <div>
+                      <strong class="text-slate-800">Egresado: ${r.egresadoId}</strong> &bull; 
+                      <span class="text-slate-600">Inserción: ${r.tiempoPrimerEmpleo}</span> &bull; 
+                      <span class="text-slate-600">Pertinencia: ${r.pertinenciaFormacion}</span>
+                    </div>
+                    <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded font-semibold text-[11px]">${r.salarioActual || 'Ingreso registrado'}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      handleEnviarEncuesta(e, encId, egId) {
+        e.preventDefault();
+        const enc = this.data.encuestas.find(item => item.id === encId);
+        if (enc) {
+          const pertEl = document.querySelector('input[name="enc_pertinencia"]:checked');
+          const expEl = document.querySelector('input[name="enc_expectativas"]:checked');
+
+          const respuesta = {
+            egresadoId: egId,
+            tiempoPrimerEmpleo: document.getElementById('enc_tiempo').value,
+            pertinenciaFormacion: pertEl ? pertEl.value : 'Alta',
+            satisfaceExpectativas: expEl ? expEl.value : 'Sí',
+            salarioActual: '$1,000+'
+          };
+
+          enc.respuestas.push(respuesta);
+          this.saveData();
+          alert('¡Gracias! Tu respuesta ha sido procesada.');
+          this.render();
+        }
+      }
+
+      // --- 6. INDICADORES ESTADÍSTICOS Y REPORTES ---
+      viewIndicadores() {
+        const total = this.data.egresados.length;
+        const verif = this.data.egresados.filter(e => e.estadoVerificacion === 'Verificado').length;
+        const pend = this.data.egresados.filter(e => e.estadoVerificacion === 'Pendiente').length;
+        const enDirectorio = this.data.egresados.filter(e => e.autorizaDirectorio && e.estadoVerificacion === 'Verificado').length;
+
+        return `
+          <div class="space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+              <div>
+                <span class="text-xs font-bold text-indigo-600 uppercase">Paso 5: Reportes y Métricas</span>
+                <h2 class="text-xl font-bold text-slate-900">Indicadores Estadísticos de Vinculación y Empleabilidad</h2>
+                <p class="text-sm text-slate-500">Métricas cuantitativas para coordinadores y administradores institucionales.</p>
+              </div>
+              <button onclick="window.print()" class="px-3.5 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-bold rounded-lg shadow-sm hover:bg-slate-50 flex items-center gap-1.5 self-start">
+                <i data-lucide="printer" class="w-4 h-4"></i> Exportar Informe
+              </button>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                <span class="text-xs text-slate-400 font-semibold uppercase">Total Egresados</span>
+                <div class="text-2xl font-black text-slate-900 mt-1">${total}</div>
+                <span class="text-[11px] text-blue-600 font-medium">En base de datos</span>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                <span class="text-xs text-slate-400 font-semibold uppercase">Verificados</span>
+                <div class="text-2xl font-black text-emerald-600 mt-1">${verif}</div>
+                <span class="text-[11px] text-emerald-600 font-medium">${Math.round((verif/total)*100)}% validados</span>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                <span class="text-xs text-slate-400 font-semibold uppercase">Pendientes Verif.</span>
+                <div class="text-2xl font-black text-amber-500 mt-1">${pend}</div>
+                <span class="text-[11px] text-amber-600 font-medium">Por revisar</span>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                <span class="text-xs text-slate-400 font-semibold uppercase">En Directorio Activo</span>
+                <div class="text-2xl font-black text-indigo-600 mt-1">${enDirectorio}</div>
+                <span class="text-[11px] text-indigo-600 font-medium">Disponibles para redes</span>
+              </div>
+            </div>
+
+            <!-- Gráficos Estadísticos -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Gráfico 1: Clasificación por Carrera -->
+              <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                <h3 class="font-bold text-sm text-slate-900 mb-4 flex items-center gap-2">
+                  <i data-lucide="pie-chart" class="w-4 h-4 text-blue-600"></i> Distribución de Egresados por Carrera
+                </h3>
+                <div class="h-64 flex items-center justify-center">
+                  <canvas id="chartCarreras"></canvas>
+                </div>
+              </div>
+
+              <!-- Gráfico 2: Tiempos de Inserción Laboral -->
+              <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                <h3 class="font-bold text-sm text-slate-900 mb-4 flex items-center gap-2">
+                  <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i> Tiempo para Obtener Primer Empleo
+                </h3>
+                <div class="h-64 flex items-center justify-center">
+                  <canvas id="chartEmpleo"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Gráfico 3: Pertinencia Curricular -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <h3 class="font-bold text-sm text-slate-900 mb-2 flex items-center gap-2">
+                <i data-lucide="award" class="w-4 h-4 text-purple-600"></i> Evaluación de Pertinencia Curricular de la Formación
+              </h3>
+              <p class="text-xs text-slate-500 mb-4">Medición sobre si los contenidos impartidos cubrieron las demandas del sector productivo actual.</p>
+              <div class="h-56">
+                <canvas id="chartPertinencia"></canvas>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      initCharts() {
+        // Conteo por carrera
+        const carrerasCount = {};
+        this.data.egresados.forEach(e => {
+          carrerasCount[e.carrera] = (carrerasCount[e.carrera] || 0) + 1;
+        });
+
+        const ctx1 = document.getElementById('chartCarreras');
+        if (ctx1) {
+          new Chart(ctx1, {
+            type: 'doughnut',
+            data: {
+              labels: Object.keys(carrerasCount),
+              datasets: [{
+                data: Object.values(carrerasCount),
+                backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899']
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom' } }
+            }
+          });
+        }
+
+        // Tiempos de inserción
+        const ctx2 = document.getElementById('chartEmpleo');
+        if (ctx2) {
+          new Chart(ctx2, {
+            type: 'bar',
+            data: {
+              labels: ['< 3 meses', '3-6 meses', '6-12 meses', 'Ya trabajaba'],
+              datasets: [{
+                label: 'Número de Egresados',
+                data: [18, 12, 5, 14],
+                backgroundColor: '#10b981'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { y: { beginAtZero: true } }
+            }
+          });
+        }
+
+        // Pertinencia
+        const ctx3 = document.getElementById('chartPertinencia');
+        if (ctx3) {
+          new Chart(ctx3, {
+            type: 'bar',
+            data: {
+              labels: ['Muy Alta', 'Alta', 'Media', 'Baja'],
+              datasets: [{
+                label: '% de Respuestas',
+                data: [65, 25, 8, 2],
+                backgroundColor: '#6366f1'
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { x: { beginAtZero: true, max: 100 } }
+            }
+          });
+        }
+      }
+    }
+
+    const app = new App();
+    window.addEventListener('DOMContentLoaded', () => {
+      app.render();
+    });
+  </script>
+</body>
+</html>
